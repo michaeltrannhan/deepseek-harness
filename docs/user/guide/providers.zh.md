@@ -14,7 +14,23 @@
 
 ## 添加目录提供方
 
-选择**添加提供方**，选取 Anthropic 或 OpenAI 等提供方，输入其 API 密钥并保存。已安装目录会提供端点、协议和模型列表。
+选择**添加提供方**，选取 Anthropic、OpenAI 或 ClinePass（`cline-pass`）等提供方，提供其凭据并保存。已安装目录会提供端点、协议和模型列表。
+
+ClinePass 接受 **Cline OAuth 或 API 密钥**。添加 `cline-pass` 并将 API 密钥留空，即可复用 Cline CLI 或 IDE 登录（`cline auth`，或 Cline 扩展中的 Sign In）。若改用密钥，在 [app.cline.bot](https://app.cline.bot) 的 **Settings → API Keys** 创建并粘贴（存为 `CLINE_API_KEY`），或导出 `CLINE_API_KEY`。具名密钥优先于本地 OAuth 会话。
+
+`$DSH_HOME/settings.yaml` 中的同一路由：
+
+```yaml
+llm-pi-ai:
+  providers:
+    # OAuth: reuse `cline auth` / the Cline extension. No apiKeyEnv.
+    cline-pass: {}
+    # API key fallback (uncomment instead of the empty profile):
+    # cline-pass:
+    #   apiKeyEnv: CLINE_API_KEY
+```
+
+公开端点是 `https://api.cline.bot/api/v1`。模型 id 使用 `cline-pass/` 前缀，例如 `cline-pass/deepseek-v4-flash`。参见 [ClinePass](https://docs.cline.bot/getting-started/clinepass) 与 [Cline API authentication](https://docs.cline.bot/api/authentication)。
 
 使用原生认证的提供方需要各自的原生凭据。Bedrock、Vertex、Azure 和 Codex 分别使用 AWS 凭据与区域、ADC 项目、`api-version` 和 OAuth；只填写 API 密钥字段无法完成配置。
 

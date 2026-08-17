@@ -14,7 +14,23 @@ Keys are write-only. The page receives a redacted descriptor after saving, never
 
 ## Add a catalog provider
 
-Choose **Add provider**, select a provider such as Anthropic or OpenAI, enter its API key, and save. The installed catalog supplies the endpoint, protocol, and model list.
+Choose **Add provider**, select a provider such as Anthropic, OpenAI, or ClinePass (`cline-pass`), supply its credential, and save. The installed catalog supplies the endpoint, protocol, and model list.
+
+ClinePass accepts **Cline OAuth or an API key**. Add `cline-pass` and leave the API key empty to reuse a Cline CLI or IDE login (`cline auth`, or Sign In in the Cline extension). To use a key instead, create one at [app.cline.bot](https://app.cline.bot) under **Settings → API Keys** and paste it (stored as `CLINE_API_KEY`), or export `CLINE_API_KEY`. A named key wins over a local OAuth session.
+
+The same routes in `$DSH_HOME/settings.yaml`:
+
+```yaml
+llm-pi-ai:
+  providers:
+    # OAuth: reuse `cline auth` / the Cline extension. No apiKeyEnv.
+    cline-pass: {}
+    # API key fallback (uncomment instead of the empty profile):
+    # cline-pass:
+    #   apiKeyEnv: CLINE_API_KEY
+```
+
+The public endpoint is `https://api.cline.bot/api/v1`. Model ids use the `cline-pass/` prefix, for example `cline-pass/deepseek-v4-flash`. See [ClinePass](https://docs.cline.bot/getting-started/clinepass) and [Cline API authentication](https://docs.cline.bot/api/authentication).
 
 Providers with native authentication need their native credentials instead. Bedrock, Vertex, Azure, and Codex use AWS credentials and a region, an ADC project, an `api-version`, and OAuth respectively; filling only the API-key field does not configure them.
 

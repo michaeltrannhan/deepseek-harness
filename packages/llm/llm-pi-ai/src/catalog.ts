@@ -1,9 +1,9 @@
 /**
- * Materialization of one provider route's model catalog. The installed pi-ai
- * catalog supplies defaults keyed by model id, and a profile's own model
- * entries override them field by field, so a route naming a catalog provider
- * stays configuration-free while a route pi-ai has never heard of is fully
- * describable from `settings.yaml`.
+ * Materialization of one provider route's model catalog. The installed catalog
+ * is pi-ai's builtins plus harness-owned supplements (ClinePass), keyed by
+ * model id, and a profile's own model entries override them field by field, so
+ * a route naming a catalog provider stays configuration-free while a route the
+ * catalog has never heard of is fully describable from `settings.yaml`.
  *
  * Every pi-ai `Model` field the harness cannot default is required here rather
  * than at request time: an unserviceable route fails while its configuration is
@@ -12,8 +12,7 @@
  * @module dsh-llm-pi-ai/catalog
  */
 
-import { builtinProviders, getBuiltinModels, getBuiltinProviders } from '@earendil-works/pi-ai/providers/all'
-import type { BuiltinProvider } from '@earendil-works/pi-ai/providers/all'
+import { builtinProviders, getBuiltinProviders } from '@earendil-works/pi-ai/providers/all'
 import type {
   Api,
   Model,
@@ -23,6 +22,7 @@ import type {
   Provider,
   ThinkingLevelMap,
 } from '@earendil-works/pi-ai'
+import { CLINE_PASS_PROVIDER, clinePassCatalogProvider, withClinePassCatalogIds } from './clinepass.ts'
 
 /**
  * Pricing for a model the installed catalog does not describe. The harness
@@ -120,25 +120,32 @@ let providerIndex: Map<string, Provider> | undefined
  * @returns the catalog provider index.
  */
 function catalogProviders(): Map<string, Provider> {
-  providerIndex ??= new Map(builtinProviders().map(provider => [provider.id, provider]))
+  if (providerIndex === undefined) {
+    providerIndex = new Map(builtinProviders().map(provider => [provider.id, provider]))
+    // Harness-owned: ClinePass is not in pi-ai's builtins. Overwrite if a later
+    // pi-ai release ships the same id so this adapter keeps the documented
+    // ClinePass endpoint and model slugs.
+    providerIndex.set(CLINE_PASS_PROVIDER, clinePassCatalogProvider())
+  }
   return providerIndex
 }
 
 /**
- * The installed catalog provider for one route, when pi-ai ships one.
+ * The installed catalog provider for one route, when the catalog describes it.
  * @param provider - provider route key.
- * @returns the catalog provider, or `undefined` for a route pi-ai does not ship.
+ * @returns the catalog provider, or `undefined` for a route the catalog does not ship.
  */
 export function catalogProvider(provider: string): Provider | undefined {
   return catalogProviders().get(provider)
 }
 
 /**
- * Every provider route the installed pi-ai catalog ships.
+ * Every provider route the installed catalog ships, including harness-owned
+ * supplements such as ClinePass.
  * @returns the catalog provider ids.
  */
 export function catalogProviderIds(): readonly string[] {
-  return getBuiltinProviders()
+  return withClinePassCatalogIds(getBuiltinProviders())
 }
 
 /**
@@ -155,7 +162,7 @@ export function catalogProviderIds(): readonly string[] {
  * — fails every request with `Provider is not configured`.
  * @param provider - provider route key.
  * @returns whether the catalog provider takes an api key; false for a route
- *   pi-ai does not ship, which the caller answers for separately.
+ *   the catalog does not ship, which the caller answers for separately.
  */
 export function catalogProviderTakesApiKey(provider: string): boolean {
   return catalogProvider(provider)?.auth.apiKey !== undefined
@@ -164,12 +171,12 @@ export function catalogProviderTakesApiKey(provider: string): boolean {
 /**
  * The installed catalog models for one route, indexed by model id.
  * @param provider - provider route key.
- * @returns catalog models by id; empty for a route pi-ai does not ship.
+ * @returns catalog models by id; empty for a route the catalog does not ship.
  */
 export function catalogModels(provider: string): Map<string, Model<Api>> {
-  if (!catalogProviders().has(provider)) return new Map()
-  const models = getBuiltinModels(provider as BuiltinProvider) as Model<Api>[]
-  return new Map(models.map(model => [model.id, model]))
+  const catalog = catalogProviders().get(provider)
+  if (catalog === undefined) return new Map()
+  return new Map(catalog.getModels().map(model => [model.id, model]))
 }
 
 /**

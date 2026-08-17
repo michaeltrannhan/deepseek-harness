@@ -322,6 +322,7 @@ describe('ModelsSection', () => {
   it('derives conventional credential references from route ids', () => {
     expect(deriveKeyRef('anthropic')).toBe('ANTHROPIC_API_KEY')
     expect(deriveKeyRef('minimax-cn')).toBe('MINIMAX_CN_API_KEY')
+    expect(deriveKeyRef('cline-pass')).toBe('CLINE_API_KEY')
   })
 
   it('uses one stable provider identity in action copy', () => {

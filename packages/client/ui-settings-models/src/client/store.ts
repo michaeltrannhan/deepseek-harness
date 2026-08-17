@@ -63,10 +63,15 @@ export function messageOf(error: unknown): string {
  * Derive the conventional credential reference for a provider route: the v1
  * page never asks for an environment-variable name, so a typed key stores
  * under this derived reference and the profile records it as `apiKeyEnv`.
- * @param provider - provider route id (e.g. `anthropic`, `minimax-cn`).
- * @returns the derived reference name (e.g. `MINIMAX_CN_API_KEY`).
+ * `cline-pass` uses Cline's documented `CLINE_API_KEY` rather than the
+ * generic `CLINE_PASS_API_KEY` spelling.
+ * @param provider - provider route id (e.g. `anthropic`, `minimax-cn`, `cline-pass`).
+ * @returns the derived reference name (e.g. `MINIMAX_CN_API_KEY`, `CLINE_API_KEY`).
  */
 export function deriveKeyRef(provider: string): string {
+  // Cline documents `CLINE_API_KEY` for ClinePass; the generic
+  // `<ROUTE>_API_KEY` spelling would be `CLINE_PASS_API_KEY`.
+  if (provider === 'cline-pass') return 'CLINE_API_KEY'
   return `${provider.toUpperCase().replace(/[^A-Z0-9]+/g, '_')}_API_KEY`
 }
 
